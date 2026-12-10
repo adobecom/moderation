@@ -1,0 +1,6 @@
+.env
+.aio
+node_modules/
+bin/
+pkg/
+.DS_Store

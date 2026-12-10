@@ -1,0 +1,12 @@
+{
+  "name": "moderation-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "aio aem edge-functions serve",
+    "build": "aio aem edge-functions build"
+  },
+  "dependencies": {
+    "@fastly/js-compute": "^4.4.0"
+  }
+}

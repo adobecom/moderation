@@ -5,3 +5,4 @@
 LICENSE
 test/*
 !tools/sidekick/config.json
+edge/

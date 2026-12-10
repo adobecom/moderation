@@ -1,0 +1,10 @@
+kind: "CDN"
+version: "1"
+data:
+  originSelectors:
+    rules:
+      - name: route-stage-to-edge-function
+        when: { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
+        action:
+          type: selectAemOrigin
+          originName: edgefunction-moderation-stage

@@ -1,5 +1,6 @@
 module.exports = {
   root: true,
+  ignorePatterns: ['edge/'],
   extends: 'airbnb-base',
   env: { browser: true, mocha: true },
   parser: '@babel/eslint-parser',
