@@ -5,9 +5,10 @@ data:
     - name: moderation-stage
   # configs and secrets sit under data, next to functions (not inside a function entry).
   configs:
-    # Plain JSON, keyed by SITE_ENV (the build constant). No "=", "<", ">", "&" or "'": the pipeline escapes those.
+    # Base64 WITHOUT "=" padding (the pipeline escapes "="). Plain JSON makes the CDN step fail (2026-12-11).
+    # Decodes to: {"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.page","accessPath":"/drafts/ratko/moderation/book.json"}}
     - key: SITES
-      value: '{"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.page","accessPath":"/drafts/ratko/moderation/book.json"}}'
+      value: "eyJzdGFnZSI6eyJob3N0IjoiY29udGVudC1wb2xpY2llcy5zdGFnZS5hZG9iZS5jb20iLCJvcmlnaW4iOiJodHRwczovL21haW4tLW1pbG8tLWFkb2JlY29tLmFlbS5wYWdlIiwiYWNjZXNzUGF0aCI6Ii9kcmFmdHMvcmF0a28vbW9kZXJhdGlvbi9ib29rLmpzb24ifX0"
     - key: IMS_CLIENT_ID
       value: moderation
   secrets:
