@@ -7,7 +7,7 @@ data:
   configs:
     # Plain JSON, keyed by SITE_ENV (the build constant). No "=", "<", ">", "&" or "'": the pipeline escapes those.
     - key: SITES
-      value: '{"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.live","accessPath":"/drafts/ratko/moderation/book.json"}}'
+      value: '{"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.page","accessPath":"/drafts/ratko/moderation/book.json"}}'
     - key: IMS_CLIENT_ID
       value: moderation
   secrets:
