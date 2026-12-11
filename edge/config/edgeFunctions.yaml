@@ -5,9 +5,9 @@ data:
     - name: moderation-stage
   # configs and secrets sit under data, next to functions (not inside a function entry).
   configs:
-    # Base64 of: {"content-policies.stage.adobe.com":{"origin":"https://main--milo--adobecom.aem.live","env":"stage","accessPath":"https://main--milo--adobecom.aem.page/drafts/ratko/moderation/book.json"}}
+    # Plain JSON, keyed by SITE_ENV (the build constant). No "=", "<", ">", "&" or "'": the pipeline escapes those.
     - key: SITES
-      value: "eyJjb250ZW50LXBvbGljaWVzLnN0YWdlLmFkb2JlLmNvbSI6eyJvcmlnaW4iOiJodHRwczovL21haW4tLW1pbG8tLWFkb2JlY29tLmFlbS5saXZlIiwiZW52Ijoic3RhZ2UiLCJhY2Nlc3NQYXRoIjoiaHR0cHM6Ly9tYWluLS1taWxvLS1hZG9iZWNvbS5hZW0ucGFnZS9kcmFmdHMvcmF0a28vbW9kZXJhdGlvbi9ib29rLmpzb24ifX0="
+      value: '{"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.page","accessPath":"/drafts/ratko/moderation/book.json"}}'
     - key: IMS_CLIENT_ID
       value: moderation
   secrets:
