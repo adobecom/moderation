@@ -13,6 +13,6 @@ data:
       value: moderation
   secrets:
     - key: SESSION_SECRET_STAGE
-      value: ${{SESSION_SECRET}}
+      value: ${{SESSION_SECRET_STAGE}}
     - key: IMS_CLIENT_SECRET_STAGE
-      value: ${{IMS_CLIENT_SECRET}}
+      value: ${{IMS_CLIENT_SECRET_STAGE}}
