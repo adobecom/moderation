@@ -8,3 +8,28 @@ data:
         action:
           type: selectAemOrigin
           originName: edgefunction-moderation-stage
+          # Gated content: never store anything in the outer CDN cache.
+          skipCache: true
+  responseTransformations:
+    rules:
+      # Second line of defence behind the edge function: content on the gated domain (including any copy the
+      # CDN still holds) can't be cached by the browser. Code files (.js/.css in /libs, /blocks, /scripts,
+      # /styles, never a media_ segment) are left to the function (private, max-age=300); same rule as
+      # isCodeAsset() in src/lib/paths.js, keep both in sync.
+      - name: stage-no-browser-cache
+        when:
+          allOf:
+            - { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
+            - anyOf:
+                - { reqProperty: path, doesNotMatch: '^/(libs|blocks|scripts|styles)(/[a-zA-Z0-9_.-]+)+\.(js|css)$' }
+                - { reqProperty: path, matches: '(?i)(^|/)media_' }
+        actions:
+          - type: set
+            respHeader: cache-control
+            value: "private, no-store"
+          - type: unset
+            respHeader: expires
+          - type: unset
+            respHeader: surrogate-control
+          - type: unset
+            respHeader: cdn-cache-control
