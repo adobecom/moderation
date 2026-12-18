@@ -3,33 +3,32 @@ version: "1"
 data:
   originSelectors:
     rules:
+      # Milo code on the stage domain (prod gets the same rule before go-live: drop the domain condition or add
+      # the prod domain): /libs/* goes straight to Milo's public .live site, never to the edge function (no
+      # invocation) or the locked moderation origin (which has no /libs).
+      # Cookies and Authorization are not forwarded (forwardCookie/forwardAuthorization default to false), so
+      # aux_sid and the session cookie never reach Milo. Safe for media_ paths too: Milo only serves its own
+      # (public) media, never moderation's. The outer CDN caches the responses per Milo's own headers.
+      - name: route-libs-to-milo
+        when:
+          allOf:
+            - { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
+            - { reqProperty: path, matches: '^/libs(/|$)' }
+        action:
+          type: selectOrigin
+          originName: milo-live
+      # Everything else on the stage domain goes through the gate. /libs is excluded here as well, so the result
+      # doesn't depend on rule order.
       - name: route-stage-to-edge-function
-        when: { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
+        when:
+          allOf:
+            - { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
+            - { reqProperty: path, doesNotMatch: '^/libs(/|$)' }
         action:
           type: selectAemOrigin
           originName: edgefunction-moderation-stage
           # Gated content: never store anything in the outer CDN cache.
           skipCache: true
-  responseTransformations:
-    rules:
-      # Second line of defence behind the edge function: content on the gated domain (including any copy the
-      # CDN still holds) can't be cached by the browser. Code files (.js/.css in /libs, /blocks, /scripts,
-      # /styles, never a media_ segment) are left to the function (private, max-age=300); same rule as
-      # isCodeAsset() in src/lib/paths.js, keep both in sync.
-      - name: stage-no-browser-cache
-        when:
-          allOf:
-            - { reqProperty: domain, equals: "content-policies.stage.adobe.com" }
-            - anyOf:
-                - { reqProperty: path, doesNotMatch: '^/(libs|blocks|scripts|styles)(/[a-zA-Z0-9_.-]+)+\.(js|css)$' }
-                - { reqProperty: path, matches: '(?i)(^|/)media_' }
-        actions:
-          - type: set
-            respHeader: cache-control
-            value: "private, no-store"
-          - type: unset
-            respHeader: expires
-          - type: unset
-            respHeader: surrogate-control
-          - type: unset
-            respHeader: cdn-cache-control
+    origins:
+      - name: milo-live
+        domain: main--milo--adobecom.aem.live
