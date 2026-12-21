@@ -3,10 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "serve": "aio aem edge-functions serve",
-    "build": "aio aem edge-functions build"
+    "lint": "eslint src scripts .eslintrc.cjs",
+    "serve": "node scripts/site-env.js stage && aio aem edge-functions serve",
+    "build:stage": "node scripts/site-env.js stage && aio aem edge-functions build",
+    "deploy:stage": "rm -rf pkg bin && npm run build:stage && aio aem edge-functions deploy moderation-stage"
   },
   "dependencies": {
     "@fastly/js-compute": "^4.4.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.1",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-plugin-import": "^2.32.0"
   }
 }

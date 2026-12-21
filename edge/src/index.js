@@ -1,42 +1,38 @@
 /// <reference types="@fastly/js-compute" />
+import { loadConfig } from './lib/config.js';
+import { authenticate } from './lib/auth.js';
+import { isSuspiciousPath, returnPublic } from './lib/public.js';
 
-const ORIGIN = 'https://main--milo--adobecom.aem.live';
+const textResponse = (status, text, headers = {}) => new Response(text, {
+  status,
+  headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers },
+});
 
-// Allowlist: never forward cookies (e.g. .adobe.com aux_sid), authorization or EDS control headers.
-const FORWARD_HEADERS = [
-  'accept',
-  'accept-encoding',
-  'accept-language',
-  'if-modified-since',
-  'if-none-match',
-  'range',
-  'user-agent',
-];
-
-async function handleRequest(req) {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD' } });
-  }
-
-  const url = new URL(req.url);
-  // String concatenation (not new URL(path, ORIGIN)) so paths like `//other.host` stay on ORIGIN.
-  const target = `${ORIGIN}${url.pathname}${url.search}`;
-
-  const headers = new Headers();
-  FORWARD_HEADERS.forEach((name) => {
-    const value = req.headers.get(name);
-    if (value !== null) headers.set(name, value);
-  });
-
+async function handleRequest(event) {
+  const { request } = event;
   try {
-    const res = await fetch(target, { method: req.method, headers });
-    const outHeaders = new Headers(res.headers);
-    outHeaders.delete('set-cookie');
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: outHeaders });
+    // Nothing on the site needs anything but GET/HEAD (sign-in is all redirects), so nothing else is forwarded.
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return textResponse(405, 'Method Not Allowed', { allow: 'GET, HEAD' });
+    }
+
+    // Throws ConfigError (503) when SITE_ENV / CONFIG are missing or invalid.
+    const config = loadConfig();
+
+    if (isSuspiciousPath(request.url)) return textResponse(400, 'Bad Request');
+
+    const publicResponse = await returnPublic(request, config);
+    if (publicResponse) return publicResponse;
+
+    return await authenticate(request, config);
   } catch (err) {
-    console.log(`origin fetch failed: ${err?.message}`);
-    return new Response('Bad Gateway', { status: 502 });
+    console.log(err);
+    // ConfigError / UnavailableError (missing secret or config, IMS or origin down) carry status 503;
+    // anything else is a 500.
+    return err.status === 503
+      ? textResponse(503, 'Service Unavailable', { 'retry-after': '30' })
+      : textResponse(500, 'Internal Server Error');
   }
 }
 
-addEventListener('fetch', (event) => event.respondWith(handleRequest(event.request)));
+addEventListener('fetch', (event) => event.respondWith(handleRequest(event)));

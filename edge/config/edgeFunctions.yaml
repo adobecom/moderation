@@ -7,7 +7,7 @@ data:
   configs:
     # Base64 WITHOUT "=" padding (the pipeline escapes "="). Plain JSON makes the CDN step fail (2026-12-11).
     # Decodes to: {"stage":{"host":"content-policies.stage.adobe.com","origin":"https://main--milo--adobecom.aem.page","accessPath":"/drafts/ratko/moderation/book.json","noAccessPath":"/drafts/ratko/moderation/no-access/","noAccessAllow":["/drafts/ratko/moderation/no-access/media_1a074a97f8066ffb100243da8df85cc1287d31769.png","/drafts/ratko/moderation/no-access/media_1f86651145326baf303c08ab07ca0de78a7504f16.png","/footer.plain.html"]}}
-    - key: SITES
+    - key: CONFIG
       value: "eyJzdGFnZSI6eyJob3N0IjoiY29udGVudC1wb2xpY2llcy5zdGFnZS5hZG9iZS5jb20iLCJvcmlnaW4iOiJodHRwczovL21haW4tLW1pbG8tLWFkb2JlY29tLmFlbS5wYWdlIiwiYWNjZXNzUGF0aCI6Ii9kcmFmdHMvcmF0a28vbW9kZXJhdGlvbi9ib29rLmpzb24iLCJub0FjY2Vzc1BhdGgiOiIvZHJhZnRzL3JhdGtvL21vZGVyYXRpb24vbm8tYWNjZXNzLyIsIm5vQWNjZXNzQWxsb3ciOlsiL2RyYWZ0cy9yYXRrby9tb2RlcmF0aW9uL25vLWFjY2Vzcy9tZWRpYV8xYTA3NGE5N2Y4MDY2ZmZiMTAwMjQzZGE4ZGY4NWNjMTI4N2QzMTc2OS5wbmciLCIvZHJhZnRzL3JhdGtvL21vZGVyYXRpb24vbm8tYWNjZXNzL21lZGlhXzFmODY2NTExNDUzMjZiYWYzMDNjMDhhYjA3Y2EwZGU3OGE3NTA0ZjE2LnBuZyIsIi9mb290ZXIucGxhaW4uaHRtbCJdfX0"
     - key: IMS_CLIENT_ID
       value: moderation
