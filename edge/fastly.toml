@@ -1,0 +1,35 @@
+# Local development only (aio aem edge-functions serve). Deployed config lives in config/.
+# https://www.fastly.com/documentation/reference/compute/fastly-toml
+
+authors = []
+description = "Moderation edge function"
+language = "javascript"
+manifest_version = 3
+name = "moderation-edge"
+service_id = ""
+
+[local_server]
+  [local_server.config_stores]
+    [local_server.config_stores.config_default]
+      format = "inline-toml"
+    [local_server.config_stores.config_default.contents]
+      # Milo is the origin until the gate is verified end to end; the moderation origin comes last.
+      CONFIG = "{ \"stage\": { \"host\": \"127.0.0.1:7676\", \"origin\": \"https://main--milo--adobecom.aem.page\", \"accessPath\": \"/drafts/ratko/moderation/book.json\", \"noAccessPath\": \"/drafts/ratko/moderation/no-access/\", \"noAccessAllow\": [\"/drafts/ratko/moderation/no-access/media_1a074a97f8066ffb100243da8df85cc1287d31769.png\", \"/drafts/ratko/moderation/no-access/media_1f86651145326baf303c08ab07ca0de78a7504f16.png\", \"/footer.plain.html\"] } }"
+      IMS_CLIENT_ID = "moderation"
+
+  [local_server.secret_stores]
+    # Values come from environment variables, loaded from edge/.env (gitignored) by `npm run serve`.
+    # Copy .env.example to .env and fill it in. Never put real values in this file.
+    [[local_server.secret_stores.secret_default]]
+      key = "SESSION_SECRET_STAGE"
+      env = "SESSION_SECRET_STAGE"
+    [[local_server.secret_stores.secret_default]]
+      key = "SESSION_SECRET_PROD"
+      env = "SESSION_SECRET_PROD"
+    [[local_server.secret_stores.secret_default]]
+      key = "IMS_CLIENT_SECRET_STAGE"
+      env = "IMS_CLIENT_SECRET_STAGE"
+    # Local development only: stands in for the aux_sid cookie on 127.0.0.1. Never add to edgeFunctions.yaml.
+    [[local_server.secret_stores.secret_default]]
+      key = "DEV_AUX_SID"
+      env = "DEV_AUX_SID"
