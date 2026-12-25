@@ -39,7 +39,10 @@ export const AUTH_REASON = {
   NO_ACCESS: 'no-access', // valid user, but not on the access list
   SIGNED_IN: 'signed-in', // came back from IMS sign-in and allowed: reload the page without LOGIN_MARKER
   UNAUTHENTICATED: 'unauthenticated', // not a page load (fetch, image, script): 401, never a redirect to IMS
+  UNAVAILABLE: 'unavailable', // access list can't be read: 503
 };
+
+const RETRY_AFTER_SECONDS = '30';
 
 function noAccessFolder(noAccessPath) {
   return noAccessPath ? noAccessPath.replace(/\/$/, '') : null;
@@ -167,7 +170,7 @@ async function checkAuth(request, {
       const wiped = await sessionCookie({
         email: session.email, auxHash, access: false, checkedAt: 0, host, env, exp: session.exp,
       }, secure, secret);
-      return deny(AUTH_REASON.NO_ACCESS, [wiped]);
+      return deny(AUTH_REASON.UNAVAILABLE, [wiped]);
     }
     const cookies = [await sessionCookie({
       email: session.email, auxHash, access, checkedAt: Date.now(), host, env, exp: session.exp,
@@ -194,7 +197,7 @@ async function checkAuth(request, {
     return deny(AUTH_REASON.NO_ACCESS, clearStale);
   }
   const access = await lookupAccess(user.email, accessListUrl, navigation);
-  if (access === null) return deny(AUTH_REASON.NO_ACCESS, clearStale);
+  if (access === null) return deny(AUTH_REASON.UNAVAILABLE, clearStale);
 
   const cookies = [await sessionCookie({
     email: user.email, auxHash, access, checkedAt: Date.now(), host, env,
@@ -230,27 +233,28 @@ function returnUrl(request, host) {
 }
 
 // Same path and query, minus LOGIN_MARKER. Relative, so it stays on the requested host.
+// The trailing "#" stops the browser from carrying over IMS's #access_token=… fragment.
 function withoutLoginMarker(rawUrl) {
   const { pathname } = new URL(rawUrl);
   const query = queryParts(rawUrl).filter((part) => !isLoginMarker(part)).join('&');
-  return query ? `${pathname}?${query}` : pathname;
+  return `${query ? `${pathname}?${query}` : pathname}#`;
 }
 
+const textResponse = (status, text, headers = {}) => new Response(text, {
+  status,
+  headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...headers },
+});
+
 function authResponse(reason, request, { host, env }) {
-  if (reason === AUTH_REASON.UNAUTHENTICATED) {
-    return new Response('Sign-in required', {
-      status: 401,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-    });
+  const returning = isNavigation(request) && hasLoginMarker(request.url);
+  if (reason === AUTH_REASON.UNAUTHENTICATED) return textResponse(401, 'Sign-in required');
+  if (reason === AUTH_REASON.UNAVAILABLE && !returning) {
+    return textResponse(503, 'Service Unavailable', { 'retry-after': RETRY_AFTER_SECONDS });
   }
-  let location = LOGIN_FAILED_PATH;
-  if (reason === AUTH_REASON.NO_ACCESS) {
-    if (!isNavigation(request)) {
-      return new Response('Forbidden', {
-        status: 403,
-        headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-      });
-    }
+  if (reason === AUTH_REASON.NO_ACCESS && !isNavigation(request)) return textResponse(403, 'Forbidden');
+
+  let location = `${LOGIN_FAILED_PATH}#`;
+  if (reason === AUTH_REASON.NO_ACCESS || reason === AUTH_REASON.UNAVAILABLE) {
     location = withoutLoginMarker(request.url);
   }
   if (reason === AUTH_REASON.LOGIN) location = imsLoginUrl(env, returnUrl(request, host));
@@ -298,6 +302,7 @@ function isNoAccessAllowed(request, { noAccessAllow }) {
  *                                         the session cookie (not when the list is unreadable).
  * Only page loads are sent to IMS or get the no-access page (in place, 403, no redirect); other requests get
  * UNAUTHENTICATED (401, no cookie changes) when not signed in, or a plain 403 when signed in without access.
+ * An unreadable access list gives 503 (UNAVAILABLE).
  * Signed-in users without access may still open the no-access folder (noAccessPath and the pages below it, never
  * media_) and the exact noAccessAllow paths, so the no-access page can render.
  * A page load that comes back from IMS (LOGIN_MARKER) gives LOGIN_FAILED instead of LOGIN, and a 302 to the same

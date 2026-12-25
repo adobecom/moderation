@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "eslint src scripts .eslintrc.cjs",
+    "prelint": "node scripts/site-env.js stage",
+    "lint": "eslint src scripts test .eslintrc.cjs",
+    "test": "node --import ./test/setup.js --test 'test/**/*.test.js'",
     "serve": "node scripts/site-env.js stage && aio aem edge-functions serve",
     "build:stage": "node scripts/site-env.js stage && aio aem edge-functions build",
     "deploy:stage": "rm -rf pkg bin && npm run build:stage && aio aem edge-functions deploy moderation-stage"

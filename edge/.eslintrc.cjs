@@ -23,7 +23,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['scripts/**/*.js'],
+      files: ['scripts/**/*.js', 'test/**/*.js'],
       env: { node: true, serviceworker: false },
     },
   ],

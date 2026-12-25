@@ -50,13 +50,12 @@ export function imsLoginUrl(env, returnUrl) {
   return url.href;
 }
 
+const CLIENT_ERRORS = ['invalid_client', 'unauthorized_client', 'invalid_scope'];
+
 function handleExchangeError(status, error) {
   console.log(`IMS aux_sid exchange failed: ${status} ${error ?? ''}`.trim());
   if (status === 429 || status >= 500) throw new UnavailableError(`IMS returned ${status}`);
-  if (['invalid_client', 'unauthorized_client', 'invalid_scope'].includes(error) || status === 401) {
-    throw new ConfigError(`IMS client misconfigured: ${error ?? status}`);
-  }
-  // invalid_parameter_value (can't decrypt / no session), bad_request, ride_AdobeID_*: sign in again.
+  if (CLIENT_ERRORS.includes(error)) throw new ConfigError(`IMS client misconfigured: ${error}`);
   return null;
 }
 
